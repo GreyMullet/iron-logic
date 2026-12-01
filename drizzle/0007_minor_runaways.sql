@@ -1,0 +1,2 @@
+CREATE TYPE "public"."training_style" AS ENUM('powerlifting', 'bodybuilding', 'hybrid');--> statement-breakpoint
+ALTER TABLE "athlete_profiles" ADD COLUMN "training_style" "training_style" DEFAULT 'powerlifting' NOT NULL;
