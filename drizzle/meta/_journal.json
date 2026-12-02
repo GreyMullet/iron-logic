@@ -64,6 +64,20 @@
       "when": 1795956337231,
       "tag": "0008_dashing_agent_zero",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796245036245,
+      "tag": "0009_exercise-classification",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796250197647,
+      "tag": "0010_training-program-structure",
+      "breakpoints": true
     }
   ]
 }

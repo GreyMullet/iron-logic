@@ -1,4 +1,5 @@
-import { boolean, integer, numeric, pgEnum, pgTable, text, timestamp, unique, uuid, varchar } from "drizzle-orm/pg-core"
+import { sql } from "drizzle-orm"
+import { boolean, check, integer, numeric, pgEnum, pgTable, text, timestamp, unique, uuid, varchar } from "drizzle-orm/pg-core"
 
 export const userRoleEnum=pgEnum("user_role", ["user", "admin"])
 
@@ -11,12 +12,24 @@ const userSchema={
 }
 export const users=pgTable("users", userSchema)
 
+export const exerciseRoleEnum=pgEnum("exercise_role", ["main_lift", "variation", "accessory"])
+export const movementPatternEnum=pgEnum("movement_pattern", [
+    "squat",
+    "horizontal_push",
+    "vertical_push",
+    "hip_hinge",
+    "horizontal_pull",
+    "vertical_pull",
+    "core"
+])
 const exercisesSchema={
     id: uuid("id").primaryKey().defaultRandom(),
     name: varchar("name", { length: 150 }).notNull().unique(),
     description: text("description"),
     muscleGroups: text("muscle_groups").array().notNull(),
     equipment: text("equipment").array().notNull(),
+    exerciseRole: exerciseRoleEnum("exercise_role").notNull(),
+    movementPattern: movementPatternEnum("movement_pattern").notNull(),
     isActive: boolean("is_active").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull()
 }
@@ -69,19 +82,59 @@ const exerciseBaselinesSchema={
 }
 export const exerciseBaselines=pgTable("exercise_baselines", exerciseBaselinesSchema)
 
+export const trainingProgramStatusEnum=pgEnum("training_program_status", [
+    "generated",
+    "active",
+    "completed",
+    "cancelled"
+])
+const trainingProgramsSchema={
+    id: uuid("id").primaryKey().defaultRandom(),
+    profileId: uuid("profile_id").references(()=>athleteProfiles.userId, {
+        onDelete: "cascade"
+    }).notNull(),
+    title: varchar("title", { length: 150 }).notNull(),
+    trainingStyle: trainingStyleEnum("training_style").notNull(),
+    primaryGoal: primaryGoalEnum("primary_goal").notNull(),
+    sessionsPerWeek: integer("sessions_per_week").notNull(),
+    durationWeeks: integer("duration_weeks").notNull(),
+    status: trainingProgramStatusEnum("status").notNull().default("generated"),
+    algorithmVersion: varchar("algorithm_version", { length: 30 }).notNull(),
+    generatedAt: timestamp("generated_at", { withTimezone: true }).defaultNow().notNull()
+}
+export const trainingPrograms=pgTable("training_programs", trainingProgramsSchema, (table)=>[
+    check("program_duration_weeks", sql`${table.durationWeeks}>=1`),
+    check("program_sessions_per_week", sql`${table.sessionsPerWeek}>=1 AND ${table.sessionsPerWeek}<=7`)
+])
+
 export const workoutPlanStatusEnum=pgEnum("workout_plan_status", ["generated", "scheduled", "superseded", "cancelled"])
 const workoutPlansSchema={
     id: uuid("id").primaryKey().defaultRandom(),
     userId: uuid("user_id").references(()=>users.id, {
-        onDelete: 'cascade'
+        onDelete: "cascade"
     }).notNull(),
+    programId: uuid("program_id").references(()=>trainingPrograms.id, {
+        onDelete: "set null"
+    }),
+    weekNumber: integer("week_number").notNull(),
+    dayNumber: integer("day_number").notNull(),
+    title: varchar("title", { length: 100 }).notNull(),
     scheduledAt: timestamp('scheduled_at', {
         withTimezone: true,
     }),
     generatedAt: timestamp("generated_at", { withTimezone: true }).notNull().defaultNow(),
     status: workoutPlanStatusEnum("status").notNull().default("generated")
 }
-export const workoutPlans=pgTable("workout_plans", workoutPlansSchema)
+export const workoutPlans=pgTable("workout_plans", workoutPlansSchema, (table)=>[
+    unique("plan_progId_weekNum_dayNum_unique").on(
+        table.programId,
+        table.weekNumber,
+        table.dayNumber
+    ),
+
+    check("workout_plans_week_number_positive", sql`${table.weekNumber}>=1`),
+    check("workout_plans_day_number_positive", sql`${table.dayNumber}>=1`),
+])
 
 const plannedExercisesSchema={
     id: uuid("id").primaryKey().defaultRandom(),
@@ -91,6 +144,8 @@ const plannedExercisesSchema={
     exerciseId: uuid("exercise_id").references(()=>exercises.id, {
         onDelete: "restrict"
     }).notNull(),
+    selectionReason: text("selection_reason").notNull(),
+    prescriptionReason: text("prescription_reason").notNull(),
     order: integer("sort_order").notNull()
 }
 export const plannedExercises=pgTable("planned_exercises", plannedExercisesSchema, (table)=>[
@@ -111,7 +166,7 @@ const plannedSetsSchema={
         precision: 6,
         scale: 2,
         mode: "number"
-    }).notNull(),
+    }),
     reps: integer("reps").notNull(),
     targetRpe: numeric("target_rpe", {
         precision: 3,
