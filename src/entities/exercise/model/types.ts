@@ -1,7 +1,9 @@
 export interface Exercise{
     id: string
     name: string
-    description?: string
+    exerciseRole: ExerciseRole
+    movementPattern: MovementPattern
+    description: string|null
     muscleGroups: string[]
     equipment: string[]
     isActive: boolean
