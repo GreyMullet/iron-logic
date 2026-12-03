@@ -34,13 +34,7 @@ export function GenerateProgramButton(){
                 return
             }
 
-            setFeedback({
-                type: "success",
-                message:
-                    `Successfully generated ${result.workoutCount} workouts.`
-            })
-
-            router.refresh()
+            router.push(`/training-program/${result.programId}`)
         } catch (error: unknown){
             console.error("Generation failed:", error)
 

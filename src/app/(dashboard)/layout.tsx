@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react'
+import { Suspense, type ReactNode } from 'react'
 
-import {
+import{
     AppHeader,
     AppNavigation,
     AppFooter
@@ -18,7 +18,9 @@ export default function DashboardLayout({
             <div className="site-container">
                 <AppHeader />
 
-                <AppNavigation />
+                <Suspense fallback={null}>
+                    <AppNavigation />
+                </Suspense>
 
                 <div className="flex flex-1 flex-col">
                     {children}
