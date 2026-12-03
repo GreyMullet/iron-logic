@@ -5,6 +5,8 @@ import { EmptyState } from './empty-state'
 
 import type { getDashboardData } from '../api/get-dashboard-data'
 
+import { GenerateProgramButton } from "@/features/workout-plan-generator"
+
 type DashboardData=Awaited<ReturnType<typeof getDashboardData>>
 
 interface DashboardViewProps{
@@ -327,9 +329,26 @@ export function DashboardView({
                         </p>
                     </div>
 
-                    <span className="inline-flex w-fit items-center rounded-lg border border-[#d4dcc5] px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-[#718b40] dark:border-white/10 dark:text-[#c5e65b]">
-                        Coming next
-                    </span>
+                    {athleteProfile &&
+                    athleteProfile.trainingStyle === "powerlifting" &&
+                    athleteProfile.primaryGoal === "strength" &&
+                    athleteProfile.sessionsPerWeek === 3 ? (
+                        <GenerateProgramButton />
+                    ) : (
+                        <div className="max-w-xs">
+                            <p className="text-xs leading-6 text-[#92998d] dark:text-[#859184]">
+                                The current training template requires:
+                                powerlifting, strength goal and 3 sessions per week.
+                            </p>
+
+                            <Link
+                                href="/profile"
+                                className="mt-3 inline-flex text-xs font-semibold text-[#718b40] dark:text-[#c5e65b]"
+                            >
+                                Update athlete profile →
+                            </Link>
+                        </div>
+                    )}
 
                 </div>
             </section>
